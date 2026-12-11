@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CASTLE DEFENDERS — 3D Tower Defense</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://unpkg.com/three@0.147.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="three-canvas"></canvas>
+
+    <!-- Top HUD -->
+    <header class="hud-top">
+      <div class="brand">
+        <span class="brand-icon">🏰</span>
+        <div>
+          <h1>CASTLE DEFENDERS</h1>
+          <p class="subtitle">3D Medieval Tower Defense</p>
+        </div>
+      </div>
+
+      <div class="stats-bar">
+        <div class="stat-pill">
+          <span class="stat-label">Coins</span>
+          <span id="coins-display" class="stat-value gold">500</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Wave</span>
+          <span id="wave-display" class="stat-value wave">1</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Castle HP</span>
+          <span id="castle-hp-display" class="stat-value hp">500 / 500</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Enemies</span>
+          <span id="enemy-count-display" class="stat-value">0</span>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <button id="start-wave-btn" class="btn btn-primary">Start Wave 1</button>
+        <button id="speed-btn" class="btn btn-secondary">1x</button>
+        <button id="sound-btn" class="btn btn-secondary" title="Toggle Sound">🔊</button>
+        <button id="reset-save-btn" class="btn btn-danger" title="Reset Saved Progress">Reset</button>
+      </div>
+    </header>
+
+    <!-- Bottom Shop & Upgrade HUD -->
+    <footer class="hud-bottom">
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="units">⚔️ Unit Shop</button>
+        <button class="tab-btn" data-tab="walls">🧱 Wall Shop</button>
+        <button class="tab-btn" data-tab="upgrades">⬆️ Upgrades</button>
+        <button class="tab-btn sell-tab" data-tool="sell" id="sell-btn">🛠️ Sell (50%)</button>
+        <span class="camera-hint">Left-click: Place • Right-drag: Rotate • Scroll: Zoom</span>
+      </div>
+
+      <!-- Units Tab -->
+      <div class="shop-grid" id="tab-units">
+        <button class="shop-card active" data-tool="swordsman">
+          <span class="card-emoji">🗡️</span>
+          <span class="card-name">Swordsman</span>
+          <span class="card-cost">40 Coins</span>
+          <span class="card-desc">Cheap melee</span>
+        </button>
+        <button class="shop-card" data-tool="archer">
+          <span class="card-emoji">🏹</span>
+          <span class="card-name">Archer</span>
+          <span class="card-cost">70 Coins</span>
+          <span class="card-desc">Ranged arrows</span>
+        </button>
+        <button class="shop-card" data-tool="knight">
+          <span class="card-emoji">🛡️</span>
+          <span class="card-name">Knight</span>
+          <span class="card-cost">110 Coins</span>
+          <span class="card-desc">High HP melee</span>
+        </button>
+        <button class="shop-card" data-tool="mage">
+          <span class="card-emoji">🔮</span>
+          <span class="card-name">Mage</span>
+          <span class="card-cost">140 Coins</span>
+          <span class="card-desc">Magic fireballs</span>
+        </button>
+        <button class="shop-card" data-tool="cannon">
+          <span class="card-emoji">💣</span>
+          <span class="card-name">Cannon</span>
+          <span class="card-cost">180 Coins</span>
+          <span class="card-desc">Group splash</span>
+        </button>
+      </div>
+
+      <!-- Walls Tab -->
+      <div class="shop-grid hidden" id="tab-walls">
+        <button class="shop-card" data-tool="wood_wall">
+          <span class="card-emoji">🪵</span>
+          <span class="card-name">Wooden Wall</span>
+          <span class="card-cost">30 Coins</span>
+          <span class="card-desc">Cheap &amp; basic</span>
+        </button>
+        <button class="shop-card" data-tool="stone_wall">
+          <span class="card-emoji">🧱</span>
+          <span class="card-name">Stone Wall</span>
+          <span class="card-cost">70 Coins</span>
+          <span class="card-desc">Strong &amp; durable</span>
+        </button>
+        <button class="shop-card" data-tool="iron_wall">
+          <span class="card-emoji">⛓️</span>
+          <span class="card-name">Iron Wall</span>
+          <span class="card-cost">120 Coins</span>
+          <span class="card-desc">Extremely strong</span>
+        </button>
+        <button class="shop-card" data-tool="magic_wall">
+          <span class="card-emoji">✨</span>
+          <span class="card-name">Magic Wall</span>
+          <span class="card-cost">140 Coins</span>
+          <span class="card-desc">Damages attackers</span>
+        </button>
+      </div>
+
+      <!-- Upgrades Tab -->
+      <div class="shop-grid hidden" id="tab-upgrades">
+        <button class="upgrade-card" data-upgrade="damage">
+          <span class="card-emoji">⚔️</span>
+          <span class="card-name">Unit Damage</span>
+          <span class="card-cost" id="upg-damage-cost">100 Coins</span>
+          <span class="card-desc" id="upg-damage-lvl">Lv 1 (+0%)</span>
+        </button>
+        <button class="upgrade-card" data-upgrade="speed">
+          <span class="card-emoji">⚡</span>
+          <span class="card-name">Attack Speed</span>
+          <span class="card-cost" id="upg-speed-cost">100 Coins</span>
+          <span class="card-desc" id="upg-speed-lvl">Lv 1 (+0%)</span>
+        </button>
+        <button class="upgrade-card" data-upgrade="unitHp">
+          <span class="card-emoji">❤️</span>
+          <span class="card-name">Unit Health</span>
+          <span class="card-cost" id="upg-unitHp-cost">100 Coins</span>
+          <span class="card-desc" id="upg-unitHp-lvl">Lv 1 (+0%)</span>
+        </button>
+        <button class="upgrade-card" data-upgrade="wallHp">
+          <span class="card-emoji">🧱</span>
+          <span class="card-name">Wall Strength</span>
+          <span class="card-cost" id="upg-wallHp-cost">90 Coins</span>
+          <span class="card-desc" id="upg-wallHp-lvl">Lv 1 (+0%)</span>
+        </button>
+        <button class="upgrade-card" data-upgrade="castleHp">
+          <span class="card-emoji">🏰</span>
+          <span class="card-name">Castle Health</span>
+          <span class="card-cost" id="upg-castleHp-cost">120 Coins</span>
+          <span class="card-desc" id="upg-castleHp-lvl">Lv 1 (+0)</span>
+        </button>
+      </div>
+    </footer>
+
+    <!-- Victory / Defeat Modal -->
+    <div id="modal-overlay" class="modal-overlay hidden">
+      <div class="modal-card">
+        <h2 id="modal-title">Victory!</h2>
+        <p id="modal-text">You defeated the Dragon Boss!</p>
+        <div class="modal-actions">
+          <button id="modal-continue-btn" class="btn btn-primary hidden">Continue Endless</button>
+          <button id="modal-restart-btn" class="btn btn-secondary">New Game</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
